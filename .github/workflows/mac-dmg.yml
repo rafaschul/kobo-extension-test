@@ -9,6 +9,11 @@ on:
     branches: [main]
     tags: ['mac-v*']
   workflow_dispatch:
+    inputs:
+      release_tag:
+        description: 'Publish as a GitHub release with this tag (e.g. mac-v0.5.0-test.1). Empty = artifact only.'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -72,7 +77,12 @@ jobs:
             dist/KOBO-Brain.sha256
 
       - name: Publish release
-        if: startsWith(github.ref, 'refs/tags/mac-v')
+        if: startsWith(github.ref, 'refs/tags/mac-v') || inputs.release_tag != ''
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" dist/KOBO-Brain-*.dmg dist/KOBO-Brain.sha256 --title "KOBO Brain for Mac ${GITHUB_REF_NAME#mac-v}" --notes "Built by GitHub Actions from ${GITHUB_SHA::7}."
+          TAG: ${{ inputs.release_tag || github.ref_name }}
+        run: |
+          gh release create "$TAG" dist/KOBO-Brain-*.dmg dist/KOBO-Brain.sha256 \
+            --target "$GITHUB_SHA" --prerelease \
+            --title "KOBO Brain for Mac ${TAG#mac-v}" \
+            --notes "Test build from ${GITHUB_SHA::7}, same design and features as kobo-ai/kobo-extension v0.14.0 (Mac app 0.5.0). Apple silicon, macOS 15+. Not notarized: on first launch, approve KOBO Brain under System Settings > Privacy & Security > Open Anyway."
