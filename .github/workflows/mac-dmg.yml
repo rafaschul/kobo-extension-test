@@ -1,0 +1,78 @@
+name: Mac DMG
+
+# Builds KOBO Brain for Mac on a GitHub macOS runner.
+# Every push to main and every manual run uploads the DMG as a workflow artifact.
+# A tag like mac-v0.5.0 also publishes it as a GitHub release.
+# If the APPLE_* secrets are set, the app and DMG are signed with Developer ID and notarized.
+on:
+  push:
+    branches: [main]
+    tags: ['mac-v*']
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  dmg:
+    runs-on: macos-15
+    timeout-minutes: 30
+    env:
+      APPLE_CERT_P12_BASE64: ${{ secrets.APPLE_CERT_P12_BASE64 }}
+      APPLE_CERT_PASSWORD: ${{ secrets.APPLE_CERT_PASSWORD }}
+      APPLE_SIGN_IDENTITY: ${{ secrets.APPLE_SIGN_IDENTITY }}
+      APPLE_ID: ${{ secrets.APPLE_ID }}
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      APPLE_APP_PASSWORD: ${{ secrets.APPLE_APP_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Install bundler
+        working-directory: macos/Brain
+        run: npm ci || npm install
+
+      - name: Import Developer ID certificate
+        if: env.APPLE_CERT_P12_BASE64 != ''
+        run: |
+          kc="$RUNNER_TEMP/build.keychain-db"
+          kcpw="$(uuidgen)"
+          echo "$APPLE_CERT_P12_BASE64" | base64 --decode > "$RUNNER_TEMP/cert.p12"
+          security create-keychain -p "$kcpw" "$kc"
+          security set-keychain-settings -lut 3600 "$kc"
+          security unlock-keychain -p "$kcpw" "$kc"
+          security import "$RUNNER_TEMP/cert.p12" -k "$kc" -P "$APPLE_CERT_PASSWORD" -T /usr/bin/codesign
+          security set-key-partition-list -S apple-tool:,apple: -s -k "$kcpw" "$kc"
+          security list-keychains -d user -s "$kc" $(security list-keychains -d user | tr -d '"')
+          rm "$RUNNER_TEMP/cert.p12"
+          echo "SIGN_IDENTITY=$APPLE_SIGN_IDENTITY" >> "$GITHUB_ENV"
+
+      - name: Build DMG
+        run: sh macos/Brain/build.sh
+
+      - name: Notarize DMG
+        if: env.APPLE_CERT_P12_BASE64 != '' && env.APPLE_APP_PASSWORD != ''
+        run: |
+          dmg=$(ls dist/KOBO-Brain-*.dmg)
+          xcrun notarytool submit "$dmg" --apple-id "$APPLE_ID" --team-id "$APPLE_TEAM_ID" --password "$APPLE_APP_PASSWORD" --wait
+          xcrun stapler staple "$dmg"
+          spctl -a -t open --context context:primary-signature -v "$dmg"
+
+      - name: Checksum
+        run: cd dist && shasum -a 256 KOBO-Brain-*.dmg | tee KOBO-Brain.sha256
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kobo-brain-mac
+          path: |
+            dist/KOBO-Brain-*.dmg
+            dist/KOBO-Brain.sha256
+
+      - name: Publish release
+        if: startsWith(github.ref, 'refs/tags/mac-v')
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" dist/KOBO-Brain-*.dmg dist/KOBO-Brain.sha256 --title "KOBO Brain for Mac ${GITHUB_REF_NAME#mac-v}" --notes "Built by GitHub Actions from ${GITHUB_SHA::7}."
