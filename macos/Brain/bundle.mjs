@@ -9,6 +9,7 @@ for (const path of ['fonts', 'icons', 'style.css', 'fonts.css', 'branch-picker.c
   cpSync(ext + path, out + '/' + path, {recursive:true});
 }
 cpSync('mac.css', out + '/mac.css');
+for (const file of ['widget.html','widget.js']) cpSync(file, out + '/' + file);
 for (const page of ['brain','share']) {
   const built = await build({
     entryPoints:[page + '.js'], write:false, bundle:true, format:'esm',

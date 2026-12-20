@@ -1,0 +1,124 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src file:; style-src 'unsafe-inline' file:; font-src file:; img-src data:; base-uri 'none'; form-action 'none'">
+<title>KOBO edge widget</title>
+<link rel="stylesheet" href="fonts.css">
+<style>
+html,body{margin:0;width:100%;height:100%;overflow:hidden;background:transparent;font-family:Inter,system-ui,sans-serif;-webkit-user-select:none}
+button{font-family:inherit}
+#nub{position:fixed;right:0;top:50%;width:22px;height:80px;margin-top:-40px;border:0;padding:0;cursor:pointer;background:#0b1710;border-radius:14px 0 0 14px;display:flex;align-items:center;justify-content:center}
+#nub span{width:8px;height:8px;border-radius:9999px;background:#00a854}
+body.open #nub{display:none}
+#wrap{position:fixed;right:0;top:50%;width:400px;height:600px;margin-top:-300px;transform:translateX(120px);opacity:0;pointer-events:none;transition:transform 520ms cubic-bezier(.2,.9,.25,1.15),opacity 300ms ease}
+body.shown #wrap{transform:translateX(0);opacity:1;pointer-events:auto}
+#goo-svg{position:absolute;inset:0;overflow:visible}
+.blob,.railbody{animation-play-state:paused}
+body.shown .blob,body.shown .railbody{animation-play-state:running}
+@keyframes d1{to{transform:translate(-26px,46px)}}@keyframes d2{to{transform:translate(-30px,-60px)}}
+@keyframes d3{to{transform:translate(-16px,70px)}}@keyframes d4{to{transform:translate(-34px,-38px)}}
+@keyframes breathe{to{transform:scaleX(1.06)}}
+.b1{animation:d1 5.2s ease-in-out infinite alternate}.b2{animation:d2 6.8s ease-in-out infinite alternate}
+.b3{animation:d3 4.6s ease-in-out infinite alternate}.b4{animation:d4 7.4s ease-in-out infinite alternate}
+.railbody{animation:breathe 3.2s ease-in-out infinite alternate;transform-origin:100% 50%}
+.card-move{transition:transform 460ms cubic-bezier(.2,.9,.25,1.2)}
+#card{position:absolute;left:44px;top:0;width:248px;height:214px;box-sizing:border-box;padding:22px 0;display:flex;flex-direction:column;gap:12px;color:#f4efe4}
+#card h1{margin:0;font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:18px;letter-spacing:-.3px}
+.head{display:flex;align-items:center;justify-content:space-between}
+.icon-btn{width:32px;height:32px;border:0;padding:0;border-radius:9999px;background:rgba(244,239,228,.1);color:#f4efe4;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.big{font-family:'Space Grotesk',Inter,sans-serif;font-weight:700;font-size:34px;line-height:1.05;letter-spacing:-1px}
+.sub{font-size:12px;color:rgba(244,239,228,.72)}
+.stat{display:flex;flex-direction:column}
+.stats{display:flex;gap:22px;align-items:flex-end}
+.field{height:40px;border:0;border-radius:12px;background:#f4efe4;color:#0a0a0a;font:13px Inter,sans-serif;padding:0 14px;box-sizing:border-box;width:100%;-webkit-user-select:text}
+textarea.field{height:74px;resize:none;padding:10px 14px}
+.cta{height:40px;border:0;border-radius:9999px;background:#c2f5da;color:#193c29;font-weight:600;font-size:11.5px;letter-spacing:.6px;cursor:pointer}
+.pane[hidden]{display:none}
+.pane{display:flex;flex-direction:column;gap:12px}
+#rail{position:absolute;left:312px;top:36px;width:88px;height:528px;display:flex;flex-direction:column;align-items:center;justify-content:space-between;padding:30px 0 26px;box-sizing:border-box}
+.item{width:72px;border:0;padding:0;background:transparent;color:#f4efe4;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:6px;opacity:.62}
+.item[aria-pressed="true"]{opacity:1}
+.item span{font-size:13px;font-weight:600;font-variant-numeric:tabular-nums}
+.gear{width:48px;height:48px;border-radius:9999px;background:rgba(244,239,228,.08)}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+button:focus-visible,.field:focus-visible{outline:2px solid #c2f5da;outline-offset:2px}
+@media (prefers-reduced-motion: reduce){.blob,.railbody{animation:none}#wrap,.card-move{transition:none}}
+</style>
+</head>
+<body>
+<button id="nub" aria-label="Open KOBO"><span></span></button>
+<div id="wrap">
+  <svg id="goo-svg" width="400" height="600" viewBox="0 0 400 600" aria-hidden="true">
+    <defs>
+      <filter id="goo" x="-20%" y="-10%" width="140%" height="120%">
+        <feGaussianBlur in="SourceGraphic" stdDeviation="11" result="blur"/>
+        <feColorMatrix in="blur" mode="matrix" values="1 0 0 0 0  0 1 0 0 0  0 0 1 0 0  0 0 0 20 -9"/>
+      </filter>
+    </defs>
+    <g filter="url(#goo)" fill="#0b1710">
+      <rect x="392" y="0" width="30" height="600"/>
+      <rect class="railbody" x="312" y="36" width="140" height="528" rx="44"/>
+      <circle class="blob b1" cx="322" cy="150" r="22"/>
+      <circle class="blob b2" cx="326" cy="330" r="26"/>
+      <circle class="blob b3" cx="318" cy="440" r="18"/>
+      <circle class="blob b4" cx="330" cy="520" r="20"/>
+      <g id="card-shape" class="card-move"><rect x="16" y="0" width="330" height="214" rx="30"/></g>
+    </g>
+  </svg>
+
+  <div id="card" class="card-move">
+    <div class="head">
+      <h1 id="card-title">Brain</h1>
+      <button class="icon-btn" id="collapse" aria-label="Collapse KOBO">
+        <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>
+      </button>
+    </div>
+    <div class="pane" id="pane-brain">
+      <div class="stats">
+        <div class="stat"><span class="big" id="pages">–</span><span class="sub">Pages</span></div>
+        <div class="stat"><span class="big" id="week" style="color:#c2f5da">–</span><span class="sub">Updated this week</span></div>
+      </div>
+      <form id="search-form"><label><span class="sr">Search your brain</span><input class="field" id="q" type="search" placeholder="Search your brain" autocomplete="off"></label></form>
+    </div>
+    <div class="pane" id="pane-capture" hidden>
+      <label><span class="sr">Note to add</span><textarea class="field" id="note" placeholder="Paste or type a note" maxlength="4000"></textarea></label>
+      <button class="cta" id="add">ADD TO BRAIN</button>
+    </div>
+    <div class="pane" id="pane-drive" hidden>
+      <p class="sub" style="margin:0;font-size:13px;line-height:1.45">Pick files in Google Drive. KOBO suggests where each one belongs.</p>
+      <button class="cta" id="drive">IMPORT FROM DRIVE</button>
+    </div>
+  </div>
+
+  <div id="rail">
+    <button class="item" data-id="brain" aria-pressed="true" aria-label="Brain">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(244,239,228,.14)" stroke-width="4"/>
+        <circle id="ring" cx="28" cy="28" r="23" fill="none" stroke="#00a854" stroke-width="4" stroke-linecap="round" stroke-dasharray="0 144.5" transform="rotate(-90 28 28)"/>
+        <path d="M12 4a4 4 0 0 0-4 4 4 4 0 0 0-2 7 4 4 0 0 0 6 4 4 4 0 0 0 6-4 4 4 0 0 0-2-7 4 4 0 0 0-4-4zM12 4v16" fill="none" stroke="#f4efe4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16)"/>
+      </svg>
+      <span id="ring-label">–</span>
+    </button>
+    <button class="item" data-id="capture" aria-pressed="false" aria-label="Quick capture">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(244,239,228,.14)" stroke-width="4"/>
+        <path d="M12 5v14M5 12h14" fill="none" stroke="#f4efe4" stroke-width="2" stroke-linecap="round" transform="translate(16 16)"/>
+      </svg>
+      <span>Capture</span>
+    </button>
+    <button class="item" data-id="drive" aria-pressed="false" aria-label="Drive import">
+      <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true">
+        <circle cx="28" cy="28" r="23" fill="none" stroke="rgba(244,239,228,.14)" stroke-width="4"/>
+        <path d="M7 19h10l4-7-5-8H8l-5 8 4 7zM8 4l9 15M16 4L7 19" fill="none" stroke="#f4efe4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" transform="translate(16 16)"/>
+      </svg>
+      <span>Drive</span>
+    </button>
+    <button class="icon-btn gear" id="settings" aria-label="Settings">
+      <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>
+    </button>
+  </div>
+</div>
+<script src="widget.js"></script>
+</body>
+</html>

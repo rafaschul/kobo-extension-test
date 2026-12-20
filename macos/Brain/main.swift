@@ -26,6 +26,7 @@ final class BrainApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScrip
     var web: WKWebView!
     var window: NSWindow!
     var status: NSStatusItem?
+    var widget: EdgeWidget?
     var shortcut: EventHotKeyRef?
     var localKeys: Any?
     var ready = false
@@ -89,6 +90,8 @@ final class BrainApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScrip
             NSApp.servicesProvider = self
             registerShortcut()
             menus()
+            UserDefaults.standard.register(defaults:[EdgeWidget.defaultsKey:true])
+            if UserDefaults.standard.bool(forKey:EdgeWidget.defaultsKey) { toggleWidget(on:true) }
             if !backgroundLaunch { show() }
         } else {
             DispatchQueue.main.asyncAfter(deadline:.now()+45) { showError("Timed out waiting for WebKit") }
@@ -181,8 +184,33 @@ final class BrainApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScrip
         switch op {
         case "show": show()
         case "backups": NSWorkspace.shared.open(store.backups)
+        case "widget":
+            let on = !(widget?.visible ?? false)
+            UserDefaults.standard.set(on, forKey:EdgeWidget.defaultsKey)
+            toggleWidget(on:on)
+            item.state = on ? .on : .off
         default: send(["kind":op])
         }
+    }
+    func toggleWidget(on:Bool) {
+        if on {
+            if widget == nil {
+                widget = EdgeWidget(resources:resources, stats:{ [weak self] in self?.brainStats() ?? [:] }) { [weak self] payload in
+                    self?.send(payload)
+                }
+            }
+            widget?.show()
+        } else { widget?.hide() }
+        if let item = status?.menu?.items.first(where:{ $0.representedObject as? String == "widget" }) { item.state = on ? .on : .off }
+    }
+    func brainStats() -> [String:Int] {
+        guard let text = try? store.read(), let data = text.data(using:.utf8),
+              let root = try? JSONSerialization.jsonObject(with:data) as? [String:Any],
+              let brain = root["kobo.brain"] as? [String:Any],
+              let files = brain["files"] as? [String:Any] else { return ["pages":0,"week":0,"capacity":200] }
+        let cutoff = (Date().timeIntervalSince1970 - 7 * 86400) * 1000
+        let week = files.values.filter { (($0 as? [String:Any])?["updated"] as? Double ?? 0) >= cutoff }.count
+        return ["pages":files.count,"week":week,"capacity":200]
     }
     func registerShortcut() {
         // Events delivered directly to this application may bypass the system hot key.
@@ -245,6 +273,7 @@ final class BrainApp: NSObject, NSApplicationDelegate, NSWindowDelegate, WKScrip
         add(tray,"Open KOBO Brain","show")
         add(tray,shortcut == nil ? "Quick Capture" : "Quick Capture     ⌃⌥N","capture")
         add(tray,"Deals","deals")
+        add(tray,"Edge Widget","widget")
         tray.addItem(.separator())
         tray.addItem(withTitle:"Quit KOBO Brain",action:#selector(NSApplication.terminate(_:)),keyEquivalent:"q")
         status = NSStatusBar.system.statusItem(withLength:NSStatusItem.squareLength)

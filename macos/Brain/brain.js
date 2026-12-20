@@ -46,7 +46,13 @@ async function action({kind,name,data,text,path}) {
     case 'export': await exportWorkspace(); break;
     case 'claude': $('claude').click(); break;
     case 'settings': $('settings').click(); break;
-    case 'search': $('search').focus(); break;
+    case 'search': {
+      const box = $('search');
+      if (text) { box.value = text.slice(0,200); box.dispatchEvent(new Event('input',{bubbles:true})); }
+      box.focus();
+      break;
+    }
+    case 'drive': $('welcome-drive').click(); break;
     case 'brain': if (path) showOnGraph(path); else setView('brain'); break;
     case 'deals': case 'wiki': setView(kind); break;
   }
