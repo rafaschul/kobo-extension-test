@@ -35,7 +35,7 @@ codesign --verify --strict "$app"
 "$exe" --self-test "$@"
 ln -s /Applications "$stage/Applications"
 version=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" Info.plist)
-dmg="KOBO-Brain-$version-arm64.dmg"
+dmg="KOBO-Brain-$version${DMG_SUFFIX:-}-arm64.dmg"
 hdiutil create -quiet -volname "KOBO Brain Beta" -srcfolder "$stage" -fs HFS+ -format UDZO "$work/$dmg"
 # An ad hoc signed DMG is blocked by Gatekeeper on macOS 15 when opened, so the
 # DMG is only signed with a real Developer ID (needed for notarization).

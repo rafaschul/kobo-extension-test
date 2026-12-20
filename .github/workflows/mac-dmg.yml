@@ -14,6 +14,10 @@ on:
         description: 'Publish as a GitHub release with this tag (e.g. mac-v0.5.0-test.1). Empty = artifact only.'
         required: false
         default: ''
+      dmg_suffix:
+        description: 'Text added to the DMG file name after the version (e.g. -widget).'
+        required: false
+        default: ''
 
 permissions:
   contents: write
@@ -56,6 +60,8 @@ jobs:
           echo "SIGN_IDENTITY=$APPLE_SIGN_IDENTITY" >> "$GITHUB_ENV"
 
       - name: Build DMG
+        env:
+          DMG_SUFFIX: ${{ inputs.dmg_suffix }}
         run: sh macos/Brain/build.sh
 
       - name: Notarize DMG
